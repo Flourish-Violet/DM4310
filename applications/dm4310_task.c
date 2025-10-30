@@ -17,7 +17,7 @@ void dm4310_task()
     while (1)
     {
 
-        control_param.T_ff = pid_calc();
+
         motor_cmd(0x02,MIT_MODE,&control_param);
 
         osDelay(100);
