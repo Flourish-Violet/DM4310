@@ -20,17 +20,6 @@ typedef enum
     POSITION_VElOCITY_MODE,
     VELOCITY_MODE,
 }ControlMode_dm4310;
-//关于dm4310电机的结构体
-typedef struct
-{
-    uint8_t ID;
-    uint8_t ERR;
-    float position;
-    float velocity;
-    float T;  //扭矩
-    uint16_t T_MOS; //驱动上MOS的平均温度，单位℃
-    uint16_t T_Rotor;//电机内部线圈的平均温度，单位℃
-}dm4310_motor;
 
 //电机控制参数
 typedef struct
@@ -44,16 +33,46 @@ typedef struct
     uint32_t masterID;
 }CONTROL_PARAM ;
 
+//关于dm4310电机的结构体
+typedef struct _DM4310_Motor_Handle
+{
+    uint8_t ERR;
+    float P_des;
+    float V_des;
+    float T_ff;  //扭矩
+    float Kp;
+    float Kd;
+    uint16_t T_MOS; //驱动上MOS的平均温度，单位℃
+    uint16_t T_Rotor;//电机内部线圈的平均温度，单位℃
+
+    uint32_t canID;
+    uint32_t masterID;
+    //
+    void (* init)(struct _DM4310_Motor_Handle *);
+    void (* enable)(struct _DM4310_Motor_Handle * ,ControlMode_dm4310 );
+    void (* disable)(struct _DM4310_Motor_Handle * ,ControlMode_dm4310 );
+    void (* mit_ctrl)(struct _DM4310_Motor_Handle *,float ,float ,float ,float ,float );
+    void (* pos_vel_ctrl)(struct _DM4310_Motor_Handle *,float ,float );
+    void (* vel_ctrl)(struct _DM4310_Motor_Handle *,float );
+    //void (*cmd)(uint32_t ,ControlMode_dm4310 ,CONTROL_PARAM *);
+
+}DM4310_Motor_Handle;
 
 
 
+void dm_motor_init(DM4310_Motor_Handle *hmotor);
 
-void dm_motor_init();
+void decode_message(DM4310_Motor_Handle * motor,uint8_t * data);
+void motor_enable_cmd(DM4310_Motor_Handle * hmotor,ControlMode_dm4310 mode);
+void motor_disenable_cmd(DM4310_Motor_Handle * hmotor,ControlMode_dm4310 mode);
+
+void MIT_CTRL(DM4310_Motor_Handle *motor,float T_ff,float P_des,float V_des,float Kp,float Kd);
+void POS_VEL_CTRL(DM4310_Motor_Handle *motor,float P_des,float V_des);
+void VEL_CTRL(DM4310_Motor_Handle *motor,float V_des);
+
+void motor_cmd(uint32_t stdID,ControlMode_dm4310 mode,DM4310_Motor_Handle *param);
+
 void can_filter_init(void);
-void decode_message(dm4310_motor * motor,uint8_t * data);
-void motor_enable_cmd(uint32_t stdID,ControlMode_dm4310 mode);
-void motor_disenable_cmd(uint32_t stdID,ControlMode_dm4310 mode);
-void motor_cmd(uint32_t stdID,ControlMode_dm4310 mode,CONTROL_PARAM *param);
 HAL_StatusTypeDef Can_send_data(uint32_t stdID,ControlMode_dm4310 mode,uint8_t cmd[]);
 //数学
 int Math_Float_To_Int(float x_float, float x_min, float x_max, int bits);
