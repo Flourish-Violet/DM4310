@@ -3,18 +3,15 @@
 //
 #include "dm4310.h"
 
-DM4310_Motor_Handle motor;
-CAN_TxHeaderTypeDef motor_tx_message1;
 
-CONTROL_PARAM control_param;
-DM4310_Motor_Handle motor1;
+CAN_TxHeaderTypeDef motor_tx_message1;
 //与上位机设置一致
 float Angle_MAX=12.5f;
 float Velocity_MAX=45.0f;
 float Torque_Max=18.0f;
 
 //电机初始化
-void dm_motor_init(DM4310_Motor_Handle *hmotor)
+void dm_motor_init(DM4310_Motor_Handler *hmotor)
 {   //id设置
     hmotor->canID = 0x02;
     hmotor->masterID = 0x12;
@@ -43,7 +40,7 @@ uint8_t motor_enable[8] = {0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xfc};
 uint8_t motor_disable[8] = {0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xfd};
 
 //电机使能
-void motor_enable_cmd(DM4310_Motor_Handle * hmotor,ControlMode_dm4310 mode)
+void motor_enable_cmd(DM4310_Motor_Handler * hmotor,ControlMode_dm4310 mode)
 {
     switch (mode)
     {
@@ -60,7 +57,7 @@ void motor_enable_cmd(DM4310_Motor_Handle * hmotor,ControlMode_dm4310 mode)
 }
 
 //电机失能
-void motor_disenable_cmd(DM4310_Motor_Handle * hmotor,ControlMode_dm4310 mode)
+void motor_disenable_cmd(DM4310_Motor_Handler * hmotor,ControlMode_dm4310 mode)
 {
     switch (mode)
     {
@@ -76,7 +73,7 @@ void motor_disenable_cmd(DM4310_Motor_Handle * hmotor,ControlMode_dm4310 mode)
     }
 }
 //mit
-void MIT_CTRL(DM4310_Motor_Handle *motor,float T_ff,float P_des,float V_des,float Kp,float Kd)
+void MIT_CTRL(DM4310_Motor_Handler *motor,float T_ff,float P_des,float V_des,float Kp,float Kd)
 {
     uint8_t cmd[8];
     //数学函数参数未知
@@ -98,7 +95,7 @@ void MIT_CTRL(DM4310_Motor_Handle *motor,float T_ff,float P_des,float V_des,floa
     Can_send_data(motor->canID,MIT_MODE,cmd);
 }
 //速度位置
-void POS_VEL_CTRL(DM4310_Motor_Handle *motor,float P_des,float V_des)
+void POS_VEL_CTRL(DM4310_Motor_Handler *motor,float P_des,float V_des)
 {
 
     uint8_t cmd_p_v[8];
@@ -118,7 +115,7 @@ void POS_VEL_CTRL(DM4310_Motor_Handle *motor,float P_des,float V_des)
     Can_send_data(motor->canID+0X100,POSITION_VElOCITY_MODE,cmd_p_v);
 }
 //速度
-void VEL_CTRL(DM4310_Motor_Handle *motor,float V_des)
+void VEL_CTRL(DM4310_Motor_Handler *motor,float V_des)
 {
     uint8_t cmd_v[4];
     uint8_t *vel_pointer = (uint8_t *)&V_des;
@@ -132,69 +129,8 @@ void VEL_CTRL(DM4310_Motor_Handle *motor,float V_des)
 }
 
 
-//暂时被以上三个函数代替
-//电机控制命令
-void motor_cmd(uint32_t stdID,ControlMode_dm4310 mode,DM4310_Motor_Handle *param)
-{
-    //发报数据处理
-    switch (mode)
-    {
-     case MIT_MODE:
-        uint8_t cmd[8];
-        //数学函数参数未知
-        uint32_t tmp_P_des = Math_Float_To_Int(param->P_des,POS_MIN,POS_MAX,16);
-        uint32_t tmp_V_des = Math_Float_To_Int(param->V_des,VEL_MIN,VEL_MAX,12);
-        uint32_t tmp_Kp = Math_Float_To_Int(param->Kp,0,500.0f,12);
-        uint32_t tmp_Kd = Math_Float_To_Int(param->Kd,0,5.0f,12);
-        uint32_t tmp_T_ff = Math_Float_To_Int(param->T_ff,T_MIN,T_MAX,12);
-
-        cmd[0] = (tmp_P_des>>8)&0xff;
-        cmd[1] = (tmp_P_des)&0xff;
-        cmd[2] = (tmp_V_des>>4)&0xff;
-        cmd[3] = (tmp_V_des)&0x0f<<4 | (tmp_Kp>>8)&0x0f;
-        cmd[4] = tmp_Kp&0x0f;
-        cmd[5] = (tmp_Kd>>4)&0xff;
-        cmd[6] = (tmp_Kd)&0x0f<<4 | (tmp_T_ff>>8)&0x0f;
-        cmd[7] = (tmp_T_ff)&0xff;
-
-        Can_send_data(stdID,mode,cmd);
-        break;
-     case POSITION_VElOCITY_MODE:
-        stdID += 0X100;
-        uint8_t cmd_p_v[8];
-        uint8_t *pos = (uint8_t *)&param->P_des;
-        uint8_t *vel = (uint8_t *)&param->V_des;
-
-        cmd_p_v[0] = *pos;
-        cmd_p_v[1] = *(pos+1);
-        cmd_p_v[2] = *(pos+2);
-        cmd_p_v[3] = *(pos+3);
-
-        cmd_p_v[4] = *vel;
-        cmd_p_v[5] = *(vel+1);
-        cmd_p_v[6] = *(vel+2);
-        cmd_p_v[7] = *(vel+3);
-
-        Can_send_data(stdID,mode,cmd_p_v);
-        break;
-     case VELOCITY_MODE:
-        stdID += 0X200;
-        uint8_t cmd_v[4];
-        uint8_t *vel_pointer = (uint8_t *)&param->V_des;
-
-        cmd_v[0] = *vel_pointer;
-        cmd_v[1] = *(vel_pointer+1);
-        cmd_v[2] = *(vel_pointer+2);
-        cmd_v[3] = *(vel_pointer+3);
-
-        Can_send_data(stdID,mode,cmd_v);
-        break;
-    }
-
-
-}
 //解码
-void decode_message(DM4310_Motor_Handle * motor,uint8_t * data)
+void decode_message(DM4310_Motor_Handler * motor,uint8_t * data)
 {
     motor->masterID = data[0] & 0x0f; //masterid
     motor->ERR = (data[0] & 0xf0)>>4 ;
@@ -220,7 +156,7 @@ HAL_StatusTypeDef Can_send_data(uint32_t stdID,ControlMode_dm4310 mode,uint8_t *
     return HAL_CAN_AddTxMessage(&hcan1, &motor_tx_message, cmd, &send_mailbox);
 
 }
-
+extern DM4310_Motor_Handler motor0;
 //can接收
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef * hcan)
 {
@@ -231,9 +167,9 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef * hcan)
 
         HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rx_header, rx_Data);
 
-        if (rx_header.StdId == control_param.masterID )
+        if (rx_header.StdId == 0x12 )
         {
-            decode_message(&motor, rx_Data);
+            decode_message(&motor0, rx_Data);
         }
     }
 }

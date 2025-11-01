@@ -34,17 +34,15 @@ typedef struct
 
     float DEAD_ZONE;
 
-    int16_t PID_OUTPUT_MAX;
-    int16_t PID_OUTPUT;
+    float PID_OUTPUT_MAX;
+    float PID_OUTPUT;
 
 }PID_typedef;
 
-void PID_init(PID_typedef *pid,float kp,float ki,float kd,float i_out_max,float i_apart,int16_t pid_out_max);
+void PID_init(PID_typedef *pid,float kp,float ki,float kd,float i_out_max,float i_apart,int16_t pid_out_max,float dead_zone);
 int16_t pid_calc_position(PID_typedef *pid,float current,float target);
 int16_t pid_calc(PID_typedef *pid,float current,float target);
 float my_fabs(float x);
 
-#define I_partToZeroValue_position 2000
-#define I_partToZeroValue_Velocity 6000
 
 #endif //CAN_ZERO_PID_H

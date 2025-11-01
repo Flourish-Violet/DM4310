@@ -13,7 +13,7 @@
 #include "pid.h"
 
 
-void PID_init(PID_typedef *pid,float kp,float ki,float kd,float i_out_max,float i_apart,int16_t pid_out_max)
+void PID_init(PID_typedef *pid,float kp,float ki,float kd,float i_out_max,float i_apart,int16_t pid_out_max,float dead_zone)
 {
     pid->KP =kp;
     pid->KI =ki;
@@ -26,7 +26,7 @@ void PID_init(PID_typedef *pid,float kp,float ki,float kd,float i_out_max,float 
     pid->PID_OUTPUT = pid->P_out = pid->I_out = pid->D_out = 0.0f;
     pid->target =pid->current = pid->pre_error = pid->pre_current = pid->pre_target = pid->abs_error =pid->integral_error = 0.0f ;
 
-    pid->DEAD_ZONE = 5;
+    pid->DEAD_ZONE = dead_zone;
 
     pid->PID_OUTPUT_MAX = pid_out_max;
 }
@@ -51,12 +51,14 @@ int16_t pid_calc_position(PID_typedef *pid,float current,float target)
      }
 
     //角度控制过0保护
-    if (pid->error>4096)
+    float circle_data = 12.5;
+
+    if (pid->error>circle_data/2)
     {
-        pid->error-=8191;
-    }else if (pid->error<-4096)
+        pid->error-=circle_data;
+    }else if (pid->error<-circle_data/2)
     {
-        pid->error+=8191;
+        pid->error+=circle_data;
     }
 
 
@@ -141,19 +143,13 @@ int16_t pid_calc(PID_typedef *pid,float current,float target)
     pid->abs_error = my_fabs(target-current);
 
     //死区判断
-    float deadzone = 10;
-    if (pid->abs_error <deadzone)
+    float deadzone = 0.07;
+    if (pid->abs_error <pid->DEAD_ZONE)
     {
         pid->target = pid->current ;
         pid->error  = 0;
         pid->abs_error = 0;
     }
-
-    // //积分清0
-    // if (pid->error == 0)
-    // {
-    //     pid->integral_error = 0;
-    // }
 
     //error累积限幅
     float tmp = pid->I_out_MAX / pid->KI;

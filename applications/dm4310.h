@@ -54,24 +54,24 @@ typedef struct _DM4310_Motor_Handle
     void (* mit_ctrl)(struct _DM4310_Motor_Handle *,float ,float ,float ,float ,float );
     void (* pos_vel_ctrl)(struct _DM4310_Motor_Handle *,float ,float );
     void (* vel_ctrl)(struct _DM4310_Motor_Handle *,float );
-    //void (*cmd)(uint32_t ,ControlMode_dm4310 ,CONTROL_PARAM *);
-
-}DM4310_Motor_Handle;
 
 
+}DM4310_Motor_Handler;
 
-void dm_motor_init(DM4310_Motor_Handle *hmotor);
 
-void decode_message(DM4310_Motor_Handle * motor,uint8_t * data);
-void motor_enable_cmd(DM4310_Motor_Handle * hmotor,ControlMode_dm4310 mode);
-void motor_disenable_cmd(DM4310_Motor_Handle * hmotor,ControlMode_dm4310 mode);
 
-void MIT_CTRL(DM4310_Motor_Handle *motor,float T_ff,float P_des,float V_des,float Kp,float Kd);
-void POS_VEL_CTRL(DM4310_Motor_Handle *motor,float P_des,float V_des);
-void VEL_CTRL(DM4310_Motor_Handle *motor,float V_des);
+void dm_motor_init(DM4310_Motor_Handler *hmotor);
 
-void motor_cmd(uint32_t stdID,ControlMode_dm4310 mode,DM4310_Motor_Handle *param);
+void motor_enable_cmd(DM4310_Motor_Handler * hmotor,ControlMode_dm4310 mode);
+void motor_disenable_cmd(DM4310_Motor_Handler * hmotor,ControlMode_dm4310 mode);
 
+void MIT_CTRL(DM4310_Motor_Handler *motor,float T_ff,float P_des,float V_des,float Kp,float Kd);
+void POS_VEL_CTRL(DM4310_Motor_Handler *motor,float P_des,float V_des);
+void VEL_CTRL(DM4310_Motor_Handler *motor,float V_des);
+
+
+
+void decode_message(DM4310_Motor_Handler * motor,uint8_t * data);
 void can_filter_init(void);
 HAL_StatusTypeDef Can_send_data(uint32_t stdID,ControlMode_dm4310 mode,uint8_t cmd[]);
 //数学
